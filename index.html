@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Creador de Encuestas 🌮</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: radial-gradient(circle at top left, #ffb347, #ffcc33);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 30px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      width: 100%;
+      max-width: 600px;
+      padding: 25px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      font-weight: 600;
+      color: #333;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #ff9900;
+    }
+
+    .option-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .option-row input[type="text"] {
+      flex: 2;
+    }
+
+    .option-row input[type="number"] {
+      flex: 1;
+    }
+
+    button {
+      background: #ff9900;
+      border: none;
+      color: white;
+      font-weight: 600;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #ff7b00;
+    }
+
+    #chartContainer {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    canvas {
+      max-width: 100%;
+    }
+
+    .add-btn {
+      background: #36A2EB;
+    }
+
+    .add-btn:hover {
+      background: #1d8de0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🗳️ Creador de Encuestas</h1>
+
+    <div class="input-group">
+      <label for="pregunta">Pregunta de la encuesta:</label>
+      <input type="text" id="pregunta" placeholder="Ej: ¿Qué tacos te gustan más?">
+    </div>
+
+    <div id="opcionesContainer">
+      <div class="option-row">
+        <input type="text" placeholder="Opción (ej. Bistec)">
+        <input type="number" placeholder="Votos (ej. 50)">
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+      <button class="add-btn" onclick="agregarOpcion()">➕ Agregar opción</button>
+      <button onclick="generarGrafica()">🎨 Generar gráfica</button>
+    </div>
+
+    <div id="chartContainer">
+      <canvas id="grafica"></canvas>
+    </div>
+  </div>
+
+  <script>
+    let chart = null;
+
+    function agregarOpcion() {
+      const cont = document.getElementById("opcionesContainer");
+      const row = document.createElement("div");
+      row.classList.add("option-row");
+      row.innerHTML = `
+        <input type="text" placeholder="Opción">
+        <input type="number" placeholder="Votos">
+      `;
+      cont.appendChild(row);
+    }
+
+    function generarGrafica() {
+      const pregunta = document.getElementById("pregunta").value.trim();
+      if (!pregunta) {
+        alert("Por favor, escribe la pregunta de la encuesta.");
+        return;
+      }
+
+      const filas = document.querySelectorAll("#opcionesContainer .option-row");
+      const respuestas = [];
+
+      filas.forEach(fila => {
+        const nombre = fila.children[0].value.trim();
+        const valor = parseFloat(fila.children[1].value);
+        if (nombre && !isNaN(valor)) {
+          respuestas.push({ nombre, valor });
+        }
+      });
+
+      if (respuestas.length < 2) {
+        alert("Agrega al menos dos opciones con votos válidos.");
+        return;
+      }
+
+      const etiquetas = respuestas.map(r => r.nombre);
+      const valores = respuestas.map(r => r.valor);
+      const total = valores.reduce((a, b) => a + b, 0);
+
+      const colores = [
+        "#FF6384","#36A2EB","#FFCE56",
+        "#4BC0C0","#9966FF","#FF9F40","#C9CBCF"
+      ];
+
+      if (chart) chart.destroy();
+
+      const ctx = document.getElementById('grafica').getContext('2d');
+      chart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: etiquetas,
+          datasets: [{
+            data: valores,
+            backgroundColor: colores,
+            borderColor: "#fff",
+            borderWidth: 2
+          }]
+        },
+        options: {
+          plugins: {
+            title: {
+              display: true,
+              text: pregunta,
+              color: '#333',
+              font: { size: 18, weight: 'bold' },
+              padding: { top: 10, bottom: 20 }
+            },
+            legend: {
+              position: 'bottom',
+              labels: { font: { size: 14 }, color: '#333' }
+            },
+            datalabels: {
+              color: '#fff',
+              font: { weight: 'bold', size: 14 },
+              formatter: (value) => ((value / total) * 100).toFixed(1) + '%'
+            },
+            tooltip: {
+              callbacks: {
+                label: (context) => {
+                  const votos = context.parsed;
+                  const porcentaje = ((votos / total) * 100).toFixed(1);
+                  return `${context.label}: ${votos} votos (${porcentaje}%)`;
+                }
+              }
+            }
+          },
+          animation: {
+            animateRotate: true,
+            duration: 1500
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+    }
+  </script>
+</body>
+</html>
